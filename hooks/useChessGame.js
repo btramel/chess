@@ -11,6 +11,7 @@ export function useChessGame() {
   const [lastMove, setLastMove] = useState(null);
   const [status, setStatus] = useState(null);
   const [playerColor, setPlayerColor] = useState("white");
+  const [activeOpening, setActiveOpening] = useState(null);
 
   /* ---------- INIT ---------- */
   useEffect(() => {
@@ -34,18 +35,18 @@ export function useChessGame() {
   }
 
   /* ---------- OPENINGS ---------- */
-  function getOpeningLine(playerColor, firstUserMove) {
-    if (playerColor === "black") {
-      return Math.random() > 0.5
-        ? OPENINGS.white.london
-        : OPENINGS.white.jobava;
-    }
-
-    if (firstUserMove === "e4") return OPENINGS.black.vsE4;
-    if (firstUserMove === "d4") return OPENINGS.black.vsD4;
-
-    return OPENINGS.black.vsD4;
+ function getOpeningLine(playerColor, firstUserMove) {
+  if (playerColor === "black") {
+    return Math.random() > 0.5
+      ? OPENINGS.white.london
+      : OPENINGS.white.jobava;
   }
+
+  if (firstUserMove === "e4") return OPENINGS.black.caroKann;
+  if (firstUserMove === "d4") return OPENINGS.black.indian;
+
+  return OPENINGS.black.caroKann;
+}
 
   /* ---------- BOT MOVE ---------- */
   function botMove(currentGame, hist) {
@@ -68,15 +69,18 @@ export function useChessGame() {
         ? hist[0]
         : hist[1] || hist[0];
 
-    const openingLine = getOpeningLine(playerColor, firstUserMove);
+const opening = getOpeningLine(playerColor, firstUserMove);
 
-    const engineMoveIndex = hist.filter((_, i) =>
-      playerColor === "white" ? i % 2 === 1 : i % 2 === 0
-    ).length;
+
+    if (!activeOpening) {
+  setActiveOpening(opening);
+}
+
+  const engineMoveIndex = Math.floor(hist.length / 2);
 
     /* ---------- OPENING PHASE ---------- */
     if (engineMoveIndex < 3) {
-      const bookMove = openingLine?.[engineMoveIndex];
+const bookMove = opening?.moves?.[engineMoveIndex];
 
       if (bookMove) {
         const candidate = engine.move(bookMove);
@@ -147,7 +151,7 @@ export function useChessGame() {
     if (playerColor === "black") {
       setTimeout(() => {
         botMove(freshGame, []);
-      }, 200);
+      }, 700);
     }
   }, [playerColor]);
 
@@ -156,6 +160,7 @@ export function useChessGame() {
     history,
     playerColor,
     setPlayerColor,
+    activeOpening,
     lastMove,
     status,
     onDrop,
